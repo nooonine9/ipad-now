@@ -44,7 +44,7 @@
   /* ---------- レイアウト ---------- */
   #stage {
     position: absolute; inset: 0;
-    padding: calc(env(safe-area-inset-top) + 30px) 40px calc(env(safe-area-inset-bottom) + 36px);
+    padding: calc(env(safe-area-inset-top) + 30px) 40px max(26px, calc(env(safe-area-inset-bottom) + 10px));
     display: grid; gap: 22px;
     grid-template-columns: 1fr 1fr;
     grid-template-rows: auto 1fr auto;
@@ -133,10 +133,10 @@
   .nl span { position: absolute; left: -64px; top: -11px; font-size: 12px; font-weight: 700; color: #fff; background: #ff453a; border-radius: 7px; padding: 3px 7px; }
 
   /* ---------- ステータス・設定 ---------- */
-  #status { position: fixed; left: 44px; bottom: calc(env(safe-area-inset-bottom) + 10px); font-size: 12px; color: rgba(255,255,255,.4); }
+  #status { position: fixed; left: 44px; bottom: 6px; font-size: 12px; color: rgba(255,255,255,.4); }
   #status.err { color: #ff8a80; }
   #gear {
-    position: fixed; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 4px);
+    position: fixed; right: 10px; bottom: 2px;
     width: 28px; height: 28px; border-radius: 50%; border: 0;
     background: rgba(255,255,255,.1); color: rgba(255,255,255,.45);
     display: flex; align-items: center; justify-content: center;
@@ -240,7 +240,7 @@ const CONFIG = {
   },
   REFRESH_MIN: 1,          // カレンダーを取りに行く間隔（分）
   DAY_START: 8,            // 右の予定表の開始時刻
-  DAY_END: 21,             // 右の予定表の終了時刻
+  DAY_END: 22,             // 右の予定表の終了時刻
   WEATHER: { name: "つくば", lat: 36.0835, lon: 140.0764, refreshMin: 30 },
   NIGHT: { from: 0, to: 6, brightness: 0.45 },  // 夜間に暗くする時間帯と明るさ
   SHIFT_PX: 6,             // 焼き付き対策：1分ごとに画面全体をずらす最大幅（px）
