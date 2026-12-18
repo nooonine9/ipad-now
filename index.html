@@ -7,170 +7,207 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Now">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#05050f">
 <title>Now</title>
 <style>
   :root {
-    --bg: #000;
-    --fg: #f2f2f2;
-    --dim: #8c8c8c;
-    --faint: #262626;
-    --card: #0c0c0c;
+    --cur: #1f9c6a;     /* 左上の背景：今の予定の色（JSで更新） */
+    --next: #3f51b5;    /* その他の背景：次の予定の色（JSで更新） */
+    --accent: #5ef0a6;  /* 今の予定の明るい色（JSで更新） */
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "Helvetica Neue", sans-serif;
+    --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
-    height: 100%;
-    background: var(--bg);
-    color: var(--fg);
-    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Helvetica Neue", sans-serif;
-    -webkit-font-smoothing: antialiased;
-    overflow: hidden;
-    -webkit-user-select: none; user-select: none;
-    -webkit-touch-callout: none;
+    height: 100%; background: #05050f; color: #fff;
+    font-family: var(--font); -webkit-font-smoothing: antialiased; overflow: hidden;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
   }
+  .num { font-family: var(--display); font-variant-numeric: tabular-nums; }
 
+  /* ---------- 背景（ぼかした色の玉がゆっくり動く） ---------- */
+  #wall { position: fixed; inset: 0; overflow: hidden; transition: filter 3s ease; }
+  #wall i { position: absolute; border-radius: 50%; filter: blur(80px); transition: background 4s ease; }
+  #wall .b1 { width: 62vw; height: 62vw; left: -18vw; top: -30vw; background: var(--cur); animation: d1 80s ease-in-out infinite alternate; }
+  #wall .b2 { width: 58vw; height: 58vw; right: -14vw; top: -18vw; background: var(--next); animation: d2 95s ease-in-out infinite alternate; }
+  #wall .b3 { width: 56vw; height: 56vw; left: 18vw; bottom: -40vw; background: var(--next); opacity: .75; animation: d3 110s ease-in-out infinite alternate; }
+  #wall .b4 { width: 44vw; height: 44vw; right: 4vw; bottom: -24vw; background: var(--next); opacity: .9; filter: blur(80px) brightness(1.3); animation: d2 70s ease-in-out infinite alternate-reverse; }
+  @keyframes d1 { to { transform: translate(6vw, 5vh) scale(1.08); } }
+  @keyframes d2 { to { transform: translate(-7vw, 6vh) scale(0.92); } }
+  @keyframes d3 { to { transform: translate(8vw, -6vh) scale(1.1); } }
+
+  /* ---------- レイアウト ---------- */
   #stage {
     position: absolute; inset: 0;
-    padding: calc(env(safe-area-inset-top) + 28px) 48px calc(env(safe-area-inset-bottom) + 40px);
-    display: flex; flex-direction: column; gap: 22px;
+    padding: calc(env(safe-area-inset-top) + 30px) 40px calc(env(safe-area-inset-bottom) + 36px);
+    display: grid; gap: 22px;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas: "clock day" "now day" "info day";
     transition: transform 2s ease, filter 3s ease;
   }
+  @media (orientation: portrait) {
+    #stage {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto auto 1fr;
+      grid-template-areas: "clock" "now" "info" "day";
+    }
+    #nowCard { min-height: 300px; }
+  }
 
-  /* ---- header ---- */
-  header { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; }
-  #clock { font-size: 96px; font-weight: 200; letter-spacing: -2px; font-variant-numeric: tabular-nums; line-height: 1; }
-  #date { font-size: 26px; color: var(--dim); font-weight: 300; white-space: nowrap; }
+  .glass {
+    border-radius: 34px;
+    background: linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06));
+    border: 1px solid rgba(255,255,255,.22);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 20px 50px rgba(0,0,0,.25);
+    -webkit-backdrop-filter: blur(30px) saturate(140%);
+    backdrop-filter: blur(30px) saturate(140%);
+    min-width: 0; min-height: 0; overflow: hidden;
+  }
 
-  /* ---- all-day ---- */
-  #allday { display: flex; flex-wrap: wrap; gap: 10px; }
+  /* ---------- 時計 ---------- */
+  #clockRow { grid-area: clock; display: flex; align-items: flex-end; gap: 18px; padding: 0 6px; }
+  #clock { font-size: 112px; font-weight: 600; letter-spacing: -4px; line-height: .85; text-shadow: 0 4px 30px rgba(0,0,0,.25); }
+  #date { font-size: 22px; font-weight: 600; padding-bottom: 6px; color: rgba(255,255,255,.88); white-space: nowrap; }
+
+  /* ---------- 今の予定 ---------- */
+  #nowCard { grid-area: now; padding: 30px 34px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+  .tag { display: inline-flex; gap: 8px; align-items: center; padding: 7px 16px; border-radius: 999px; background: rgba(255,255,255,.18); font-size: 16px; font-weight: 700; }
+  .tag i { width: 10px; height: 10px; border-radius: 50%; }
+  .now-title { font-size: 50px; font-weight: 800; line-height: 1.12; margin-top: 18px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .now-meta { font-size: 20px; color: rgba(255,255,255,.75); margin-top: 10px; }
+  .big { line-height: 1; white-space: nowrap; }
+  .big b { font-size: 92px; font-weight: 700; letter-spacing: -3px; }
+  .big small { font-size: 26px; font-weight: 600; margin: 0 6px 0 4px; }
+  .cap2 { font-size: 15px; color: rgba(255,255,255,.7); margin-top: 6px; }
+  .bar { height: 12px; border-radius: 6px; background: rgba(255,255,255,.18); overflow: hidden; margin-top: 18px; }
+  .bar i { display: block; height: 100%; border-radius: 6px; }
+  .also { margin-top: 12px; font-size: 15px; color: rgba(255,255,255,.75); }
+  .free-title { font-size: 50px; font-weight: 800; margin-top: 18px; color: rgba(255,255,255,.85); }
+
+  /* ---------- 天気 ---------- */
+  #infoCard { grid-area: info; padding: 20px 28px; }
+  .ih { font-size: 13px; font-weight: 700; color: rgba(255,255,255,.7); letter-spacing: 1px; margin-bottom: 10px; }
+  .wrow { display: flex; align-items: center; gap: 16px; }
+  .wicon { font-size: 46px; line-height: 1; width: 52px; text-align: center; }
+  .wt { font-size: 56px; font-weight: 600; letter-spacing: -2px; line-height: 1; }
+  .wl { font-size: 20px; font-weight: 700; }
+  .wsub { font-size: 15px; color: rgba(255,255,255,.72); margin-top: 2px; }
+  .hours { display: flex; justify-content: space-between; margin-top: 12px; font-size: 14px; color: rgba(255,255,255,.8); }
+  .hours span { display: flex; gap: 6px; align-items: center; }
+  .hours b { font-size: 16px; font-weight: 400; }
+  .muted { font-size: 15px; color: rgba(255,255,255,.65); }
+
+  /* ---------- 1日の予定（右） ---------- */
+  #dayCard { grid-area: day; display: flex; flex-direction: column; padding: 18px 22px 20px 0; }
+  #allday { display: flex; flex-direction: column; gap: 6px; padding-left: 24px; margin-bottom: 10px; }
   #allday:empty { display: none; }
-  .chip {
-    display: flex; align-items: center; gap: 10px;
-    padding: 7px 16px; border-radius: 999px;
-    background: var(--card); border: 1px solid var(--faint);
-    font-size: 19px; max-width: 100%;
+  .ad { height: 36px; border-radius: 999px; display: flex; align-items: center; gap: 12px; padding: 0 18px; font-size: 15px; font-weight: 700; color: #101018; }
+  .ad .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ad .k { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,.15); }
+  #tl { position: relative; flex: 1; min-height: 0; margin: 10px 0 8px; }
+  #tlTrack { position: absolute; left: 70px; right: 4px; top: -8px; bottom: -8px; border-radius: 24px; background: rgba(255,255,255,.07); }
+  .hl { position: absolute; left: 66px; right: 0; border-top: 1px solid rgba(255,255,255,.12); }
+  .hl span { position: absolute; left: -60px; top: -9px; width: 46px; text-align: right; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.55); }
+  .ev { position: absolute; border-radius: 999px; padding: 6px 22px; overflow: hidden; color: #101018; display: flex; flex-direction: column; justify-content: flex-start; }
+  .ev .et { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ev .em { font-size: 13px; color: rgba(0,0,0,.6); margin-top: 1px; white-space: nowrap; }
+  .ev.mid { justify-content: center; padding-top: 2px; padding-bottom: 2px; }
+  .ev.mid .et { font-size: 15px; line-height: 1.2; } .ev.mid .em { font-size: 12px; margin-top: 0; }
+  .ev.short { flex-direction: row; align-items: center; gap: 10px; padding-top: 0; padding-bottom: 0; }
+  .ev.short .em { margin-top: 0; }
+  @media (orientation: portrait) {
+    .ev, .ev.mid { flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; padding-top: 0; padding-bottom: 0; }
+    .ev .em { margin-top: 0; }
   }
-  .chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+  .ev.past { opacity: .4; }
+  .ev.cur { box-shadow: 0 0 24px var(--glow), inset 0 0 0 2px rgba(255,255,255,.75); }
+  .nl { position: absolute; left: 66px; right: 0; height: 2px; margin-top: -1px; background: #ff453a; box-shadow: 0 0 8px rgba(255,69,58,.8); z-index: 2; }
+  .nl span { position: absolute; left: -64px; top: -11px; font-size: 12px; font-weight: 700; color: #fff; background: #ff453a; border-radius: 7px; padding: 3px 7px; }
 
-  .label { font-size: 15px; letter-spacing: 3px; color: var(--dim); font-weight: 600; margin-bottom: 12px; }
-
-  /* ---- now ---- */
-  #now { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  #nowList { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 26px; }
-  .ev { display: flex; gap: 24px; align-items: stretch; }
-  .bar { width: 8px; border-radius: 4px; flex: none; }
-  .ev-body { flex: 1; min-width: 0; }
-  .ev-type { display: flex; align-items: center; gap: 8px; font-size: 18px; color: var(--dim); margin-bottom: 6px; }
-  .ev-title { font-size: 58px; font-weight: 600; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ev.sub .ev-title { font-size: 36px; }
-  .ev-meta { display: flex; align-items: center; gap: 18px; margin-top: 14px; font-size: 22px; color: var(--dim); font-variant-numeric: tabular-nums; }
-  .ev.sub .ev-meta { margin-top: 8px; font-size: 19px; }
-  .progress { flex: 1; max-width: 520px; height: 6px; background: var(--faint); border-radius: 3px; overflow: hidden; }
-  .progress > i { display: block; height: 100%; border-radius: 3px; }
-  .remain { color: var(--fg); font-weight: 500; white-space: nowrap; }
-  .free { font-size: 58px; font-weight: 300; color: var(--dim); }
-  .free-sub { font-size: 24px; color: var(--dim); margin-top: 12px; }
-
-  /* ---- next ---- */
-  #next { border-top: 1px solid var(--faint); padding-top: 18px; }
-  #nextBody { display: flex; align-items: center; gap: 16px; font-size: 30px; }
-  #nextBody .t { color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  #nextBody .title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #nextBody .in { color: var(--dim); font-size: 22px; white-space: nowrap; }
-  #nextBody .none { color: var(--dim); font-size: 22px; }
-
-  /* ---- timeline ---- */
-  #timeline { position: relative; }
-  #tlTrack { position: relative; }
-  .tl-ev { position: absolute; height: 10px; border-radius: 5px; }
-  .tl-ev.past { opacity: 0.3; }
-  .tl-now { position: absolute; top: -6px; bottom: -6px; width: 2px; background: var(--fg); border-radius: 1px; }
-  .tl-grid { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--faint); }
-  #tlHours { position: relative; height: 20px; margin-top: 10px; }
-  #tlHours span { position: absolute; transform: translateX(-50%); font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
-
-  /* ---- status / settings button ---- */
-  #status {
-    position: fixed; left: 48px; bottom: calc(env(safe-area-inset-bottom) + 10px);
-    font-size: 12px; color: #4a4a4a;
-  }
-  #status.err { color: #a05050; }
+  /* ---------- ステータス・設定 ---------- */
+  #status { position: fixed; left: 44px; bottom: calc(env(safe-area-inset-bottom) + 10px); font-size: 12px; color: rgba(255,255,255,.4); }
+  #status.err { color: #ff8a80; }
   #gear {
-    position: fixed; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 4px);
-    width: 44px; height: 44px; border: 0; background: transparent;
-    color: #3a3a3a; font-size: 22px;
+    position: fixed; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 4px);
+    width: 28px; height: 28px; border-radius: 50%; border: 0;
+    background: rgba(255,255,255,.1); color: rgba(255,255,255,.45);
+    display: flex; align-items: center; justify-content: center;
   }
+  #gear svg { width: 15px; height: 15px; }
 
-  /* ---- settings panel ---- */
   #settings {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.85);
-    display: none; align-items: center; justify-content: center; z-index: 10;
+    position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 10;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity .25s ease;
   }
-  #settings.open { display: flex; }
-  .panel {
-    width: min(560px, 90vw); background: #141414; border: 1px solid #2c2c2c; border-radius: 18px;
-    padding: 28px; display: flex; flex-direction: column; gap: 18px;
+  #settings.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    width: min(540px, 92vw); border-radius: 28px; overflow: hidden;
+    background: rgba(30,30,40,.82); border: 1px solid rgba(255,255,255,.18);
+    -webkit-backdrop-filter: blur(40px); backdrop-filter: blur(40px);
+    transform: translateY(30px) scale(.97); transition: transform .3s cubic-bezier(.2,.9,.3,1.1);
     -webkit-user-select: text; user-select: text;
   }
-  .panel h2 { font-size: 22px; font-weight: 600; }
-  .panel p { font-size: 14px; color: var(--dim); line-height: 1.6; }
-  .panel label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--dim); }
-  .panel input {
-    font-size: 16px; padding: 12px; border-radius: 10px; border: 1px solid #333;
-    background: #0a0a0a; color: var(--fg);
-  }
-  .btns { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
-  .btns button {
-    font-size: 16px; padding: 10px 18px; border-radius: 10px; border: 1px solid #333;
-    background: #1e1e1e; color: var(--fg);
-  }
-  .btns button.primary { background: #f2f2f2; color: #000; border-color: #f2f2f2; }
+  #settings.open .sheet { transform: none; }
+  .nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 14px 18px; }
+  .nav h2 { font-size: 17px; font-weight: 600; }
+  .nav button { font-size: 17px; background: none; border: 0; color: #0a84ff; }
+  .nav .l { justify-self: start; } .nav .r { justify-self: end; font-weight: 600; }
+  .sheet-body { padding: 4px 20px 24px; }
+  .group-h { font-size: 13px; color: rgba(235,235,245,.6); padding: 14px 16px 8px; }
+  .group { background: rgba(255,255,255,.08); border-radius: 14px; overflow: hidden; }
+  .row { display: flex; flex-direction: column; gap: 4px; padding: 11px 16px; }
+  .row + .row { border-top: .5px solid rgba(255,255,255,.15); }
+  .row label { font-size: 13px; color: rgba(235,235,245,.6); }
+  .row input { font-size: 17px; background: none; border: 0; outline: none; color: #fff; width: 100%; font-family: var(--font); }
+  .row input::placeholder { color: rgba(235,235,245,.3); }
+  .group-f { font-size: 13px; color: rgba(235,235,245,.6); padding: 8px 16px 0; }
+  .group button.cell { width: 100%; text-align: center; font-size: 17px; padding: 12px; background: none; border: 0; color: #0a84ff; }
 </style>
 </head>
 <body>
+  <div id="wall"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div>
+
   <div id="stage">
-    <header>
-      <div id="clock">--:--</div>
-      <div id="date"></div>
-    </header>
-
-    <div id="allday"></div>
-
-    <section id="now">
-      <div class="label">NOW</div>
-      <div id="nowList"></div>
-    </section>
-
-    <section id="next">
-      <div class="label">NEXT</div>
-      <div id="nextBody"></div>
-    </section>
-
-    <section id="timeline">
-      <div id="tlTrack"></div>
-      <div id="tlHours"></div>
+    <div id="clockRow"><div id="clock" class="num">--:--</div><div id="date"></div></div>
+    <section id="nowCard" class="glass"></section>
+    <section id="infoCard" class="glass"></section>
+    <section id="dayCard" class="glass">
+      <div id="allday"></div>
+      <div id="tl"></div>
     </section>
   </div>
 
   <div id="status"></div>
-  <button id="gear" aria-label="設定">⚙︎</button>
+  <button id="gear" aria-label="設定">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.3 7.3 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 0-.5.4l-.4 2.7a7.3 7.3 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5c.1.2.4.3.6.2l2.5-1c.5.4 1.1.7 1.7 1l.4 2.6c0 .3.2.5.5.5h4c.3 0 .5-.2.5-.4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6L19.4 13zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>
+  </button>
 
   <div id="settings">
-    <div class="panel">
-      <h2>設定</h2>
-      <p>Apps Script のウェブアプリ URL とトークンを入力してください。この iPad の中にだけ保存されます。</p>
-      <label>Apps Script URL
-        <input id="sApi" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-      </label>
-      <label>トークン
-        <input id="sToken" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-      </label>
-      <div class="btns">
-        <button id="sDemo">デモ表示にする</button>
-        <button id="sClose">閉じる</button>
-        <button id="sSave" class="primary">保存</button>
+    <div class="sheet">
+      <div class="nav">
+        <button class="l" id="sClose">キャンセル</button>
+        <h2>設定</h2>
+        <button class="r" id="sSave">保存</button>
+      </div>
+      <div class="sheet-body">
+        <div class="group-h">GOOGLE カレンダー</div>
+        <div class="group">
+          <div class="row">
+            <label for="sApi">Apps Script URL</label>
+            <input id="sApi" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+          </div>
+          <div class="row">
+            <label for="sToken">トークン</label>
+            <input id="sToken" type="text" placeholder="必須" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+          </div>
+        </div>
+        <div class="group-f">この iPad の中にだけ保存されます。</div>
+        <div class="group-h"></div>
+        <div class="group"><button class="cell" id="sDemo">デモ表示にする</button></div>
       </div>
     </div>
   </div>
@@ -183,9 +220,9 @@ const CONFIG = {
   // 色ID → 種類名と表示色。label を自分の「種類」に書き換える
   // hex は Google カレンダーの画面上の色
   TYPES: {
-    "1":  { label: "ラベンダー",   hex: "#7986CB" },
-    "2":  { label: "セージ",       hex: "#33B679" },
-    "3":  { label: "ブドウ",       hex: "#8E24AA" },
+    "1":  { label: "バイト",   hex: "#7986CB" },
+    "2":  { label: "研究室",       hex: "#33B679" },
+    "3":  { label: "遊び",       hex: "#8E24AA" },
     "4":  { label: "フラミンゴ",   hex: "#E67C73" },
     "5":  { label: "バナナ",       hex: "#F6BF26" },
     "6":  { label: "ミカン",       hex: "#F4511E" },
@@ -197,9 +234,9 @@ const CONFIG = {
     "":   { label: "その他",       hex: null },   // デフォルト色の予定（null ならカレンダーの色）
   },
   REFRESH_MIN: 5,          // カレンダーを取りに行く間隔（分）
-  MAX_NOW: 3,              // 予定が重なったとき NOW に並べる最大数（短い予定が上）
-  TIMELINE_START: 6,       // タイムラインの開始時刻（予定があれば自動で広がる）
-  TIMELINE_END: 24,        // タイムラインの終了時刻
+  DAY_START: 8,            // 右の予定表の開始時刻
+  DAY_END: 21,             // 右の予定表の終了時刻
+  WEATHER: { name: "つくば", lat: 36.0835, lon: 140.0764, refreshMin: 30 },
   NIGHT: { from: 0, to: 6, brightness: 0.45 },  // 夜間に暗くする時間帯と明るさ
   SHIFT_PX: 6,             // 焼き付き対策：1分ごとに画面全体をずらす最大幅（px）
 };
@@ -213,6 +250,8 @@ let events = [];           // {title, start: Date, end: Date, allDay, colorId, l
 let calendarColor = null;
 let lastFetch = null;
 let fetchError = null;
+let weather = null;        // Open-Meteo の結果
+let weatherError = null;
 
 const $ = (id) => document.getElementById(id);
 
@@ -236,7 +275,7 @@ function saveSettings(s) {
 })();
 const isDemo = () => !(settings.api && settings.token);
 
-/* ---------- data ---------- */
+/* ---------- カレンダー ---------- */
 async function refresh() {
   if (isDemo()) {
     events = demoEvents();
@@ -272,21 +311,91 @@ function demoEvents() {
   const today = startOfDay(n);
   const at = (dayOff, h, mi) => { const d = new Date(today); d.setDate(d.getDate() + dayOff); d.setHours(h, mi, 0, 0); return d; };
   return [
-    { title: '研究：ポスター修正',   start: m(-40),  end: m(50),  colorId: '2' },
-    { title: 'メール返信',           start: m(-10),  end: m(15),  colorId: '7' },
-    { title: '研究室ミーティング',   start: m(80),   end: m(140), colorId: '9' },
-    { title: '筋トレ',               start: m(-150), end: m(-90), colorId: '6' },
-    { title: '夕食',                 start: m(200),  end: m(260), colorId: '' },
+    { title: '授業：機械学習特論',   start: m(-310), end: m(-235), colorId: '3' },
+    { title: '筋トレ',               start: m(-190), end: m(-130), colorId: '6' },
+    { title: '研究：ポスター修正',   start: m(-40),  end: m(50),   colorId: '2', location: '研究室' },
+    { title: '研究室ミーティング',   start: m(80),   end: m(140),  colorId: '9', location: '3F 会議室' },
+    { title: 'メール・事務作業',     start: m(200),  end: m(260),  colorId: '7' },
+    { title: '夕食',                 start: m(290),  end: m(350),  colorId: '' },
     { title: 'ポスター提出締切',     start: today,   end: at(1, 0, 0), colorId: '11', allDay: true },
     { title: '1限 授業',             start: at(1, 9, 0), end: at(1, 10, 15), colorId: '3' },
   ].map((e) => ({ allDay: false, location: '', ...e }));
+}
+
+/* ---------- 天気（Open-Meteo：無料・キー不要） ---------- */
+async function refreshWeather() {
+  const w = CONFIG.WEATHER;
+  const url = 'https://api.open-meteo.com/v1/forecast'
+    + `?latitude=${w.lat}&longitude=${w.lon}`
+    + '&current=temperature_2m,weather_code,is_day'
+    + '&hourly=temperature_2m,weather_code,is_day'
+    + '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max'
+    + '&timezone=Asia%2FTokyo&forecast_days=2';
+  try {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    weather = await res.json();
+    weatherError = null;
+  } catch (err) {
+    weatherError = String(err.message || err);
+  }
+  renderWeather();
+}
+
+// WMO 天気コード → 記号と日本語
+function wmo(code, isDay) {
+  if (code === 0) return isDay ? ['☀︎', '快晴', '#ffd54f'] : ['☾', '快晴', '#e8e6ff'];
+  if (code === 1) return isDay ? ['☀︎', '晴れ', '#ffd54f'] : ['☾', '晴れ', '#e8e6ff'];
+  if (code === 2) return ['⛅︎', '晴れ時々曇り', '#fff'];
+  if (code === 3) return ['☁︎', '曇り', '#fff'];
+  if (code === 45 || code === 48) return ['≋', '霧', '#fff'];
+  if (code >= 51 && code <= 57) return ['☂︎', '霧雨', '#9fd8ff'];
+  if (code >= 61 && code <= 67) return ['☂︎', '雨', '#9fd8ff'];
+  if (code >= 71 && code <= 77) return ['❄︎', '雪', '#e3f2fd'];
+  if (code >= 80 && code <= 82) return ['☂︎', 'にわか雨', '#9fd8ff'];
+  if (code === 85 || code === 86) return ['❄︎', 'にわか雪', '#e3f2fd'];
+  if (code >= 95) return ['⚡︎', '雷雨', '#ffe082'];
+  return ['·', '—', '#fff'];
+}
+
+function renderWeather() {
+  const card = $('infoCard');
+  const head = `<div class="ih">天気 ・ ${esc(CONFIG.WEATHER.name)}</div>`;
+  if (!weather || !weather.current) {
+    card.innerHTML = head + `<div class="muted">${weatherError ? '天気を取得できませんでした' : '読み込み中…'}</div>`;
+    return;
+  }
+  const c = weather.current, d = weather.daily, h = weather.hourly;
+  const [icon, label, color] = wmo(c.weather_code, c.is_day);
+  const rain = d.precipitation_probability_max ? d.precipitation_probability_max[0] : null;
+
+  // これからの時間（次の正時から2時間おきに4つ）
+  const now = Date.now();
+  let i = h.time.findIndex((t) => new Date(t).getTime() > now);
+  const slots = [];
+  for (let k = 0; i >= 0 && k < 4 && i + k * 2 < h.time.length; k++) {
+    const j = i + k * 2;
+    const [ic] = wmo(h.weather_code[j], h.is_day[j]);
+    slots.push(`<span>${new Date(h.time[j]).getHours()}時<b>${ic}</b>${Math.round(h.temperature_2m[j])}°</span>`);
+  }
+
+  card.innerHTML = head + `
+    <div class="wrow">
+      <div class="wicon" style="color:${color}">${icon}</div>
+      <div class="wt num">${Math.round(c.temperature_2m)}°</div>
+      <div>
+        <div class="wl">${label}</div>
+        <div class="wsub num">最高 ${Math.round(d.temperature_2m_max[0])}° ・ 最低 ${Math.round(d.temperature_2m_min[0])}°${rain != null ? ` ・ 降水 ${rain}%` : ''}</div>
+      </div>
+    </div>
+    <div class="hours num">${slots.join('')}</div>`;
 }
 
 /* ---------- helpers ---------- */
 function startOfDay(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
 const pad = (n) => String(n).padStart(2, '0');
 const hm = (d) => `${d.getHours()}:${pad(d.getMinutes())}`;
-const WEEK = ['日', '月', '火', '水', '木', '金', '土'];
+const WEEK = ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'];
 
 function fmtDur(ms) {
   const min = Math.max(1, Math.ceil(ms / 60000));
@@ -294,10 +403,27 @@ function fmtDur(ms) {
   const h = Math.floor(min / 60), r = min % 60;
   return r ? `${h}時間${r}分` : `${h}時間`;
 }
+function bigDur(ms) {
+  const min = Math.max(1, Math.ceil(ms / 60000));
+  if (min < 60) return `<b class="num">${min}</b><small>分</small>`;
+  const h = Math.floor(min / 60), r = min % 60;
+  return `<b class="num">${h}</b><small>時間</small>` + (r ? `<b class="num">${r}</b><small>分</small>` : '');
+}
 function typeOf(ev) {
   const t = CONFIG.TYPES[ev.colorId] || CONFIG.TYPES[''];
-  return { label: t.label, hex: t.hex || calendarColor || '#039BE5' };
+  const hex = t.hex || calendarColor || '#039BE5';
+  return { label: t.label, hex, light: mixWhite(hex, 0.4) };
 }
+function rgbOf(hex) {
+  const h = hex.replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function mixWhite(hex, t) {
+  const [r, g, b] = rgbOf(hex).map((v) => Math.round(v + (255 - v) * t));
+  return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+function alpha(hex, a) { const [r, g, b] = rgbOf(hex); return `rgba(${r},${g},${b},${a})`; }
 function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -308,128 +434,137 @@ function render() {
   const today = startOfDay(now);
   const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
 
-  // header
-  $('clock').textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
-  $('date').textContent = `${now.getMonth() + 1}月${now.getDate()}日（${WEEK[now.getDay()]}）`;
+  $('clock').textContent = `${now.getHours()}:${pad(now.getMinutes())}`;
+  $('date').textContent = `${now.getMonth() + 1}月${now.getDate()}日 ${WEEK[now.getDay()]}`;
 
-  // all-day (today)
-  const allDay = events.filter((e) => e.allDay && e.start < tomorrow && e.end > today);
-  $('allday').innerHTML = allDay.map((e) => {
-    const t = typeOf(e);
-    return `<div class="chip"><i class="dot" style="background:${t.hex}"></i><span>${esc(e.title)}</span></div>`;
-  }).join('');
-
-  // now
   const timed = events.filter((e) => !e.allDay).sort((a, b) => a.start - b.start);
   const current = timed
     .filter((e) => e.start <= now && now < e.end)
-    .sort((a, b) => (a.end - a.start) - (b.end - b.start))   // 短い（具体的な）予定を上に
-    .slice(0, CONFIG.MAX_NOW);
+    .sort((a, b) => (a.end - a.start) - (b.end - b.start));   // 短い（具体的な）予定を優先
   const next = timed.find((e) => e.start > now);
 
-  if (current.length) {
-    $('nowList').innerHTML = current.map((e, i) => {
-      const t = typeOf(e);
-      const p = Math.min(1, Math.max(0, (now - e.start) / (e.end - e.start)));
-      return `
-        <div class="ev ${i > 0 ? 'sub' : ''}">
-          <div class="bar" style="background:${t.hex}"></div>
-          <div class="ev-body">
-            <div class="ev-type"><i class="dot" style="background:${t.hex}"></i>${esc(t.label)}${e.location ? ' ・ ' + esc(e.location) : ''}</div>
-            <div class="ev-title">${esc(e.title)}</div>
-            <div class="ev-meta">
-              <span>${hm(e.start)} – ${hm(e.end)}</span>
-              <div class="progress"><i style="width:${(p * 100).toFixed(1)}%;background:${t.hex}"></i></div>
-              <span class="remain">あと ${fmtDur(e.end - now)}</span>
-            </div>
-          </div>
-        </div>`;
-    }).join('');
-  } else {
-    $('nowList').innerHTML = `
+  renderNow(now, current, next);
+  renderDay(now, today, tomorrow, timed, current);
+
+  // 背景：左上 = 今の予定の色、その他 = 次の予定の色
+  const root = document.documentElement.style;
+  const curHex = current[0] ? typeOf(current[0]).hex : '#2a2a48';
+  const nextHex = next ? typeOf(next).hex : '#2c2c54';
+  root.setProperty('--cur', curHex);
+  root.setProperty('--next', nextHex);
+  root.setProperty('--accent', current[0] ? typeOf(current[0]).light : '#ffffff');
+
+  renderStatus();
+}
+
+function renderNow(now, current, next) {
+  const card = $('nowCard');
+  if (!current.length) {
+    card.innerHTML = `
       <div>
-        <div class="free">予定なし</div>
-        <div class="free-sub">${next ? `${hm(next.start)} まで空き（${fmtDur(next.start - now)}）` : '今日の残りの予定はありません'}</div>
-      </div>`;
+        <span class="tag"><i style="background:rgba(255,255,255,.7)"></i>いま</span>
+        <div class="free-title">予定なし</div>
+        <div class="now-meta">${next ? `${hm(next.start)} まで空き時間` : '今日の残りの予定はありません'}</div>
+      </div>
+      ${next ? `<div class="big">${bigDur(next.start - now)}<div class="cap2">次の予定まで</div></div>` : '<div></div>'}`;
+    return;
   }
-
-  // next
-  if (next) {
-    const t = typeOf(next);
-    const dayPrefix = next.start >= tomorrow ? '明日 ' : '';
-    $('nextBody').innerHTML = `
-      <i class="dot" style="background:${t.hex}"></i>
-      <span class="t">${dayPrefix}${hm(next.start)}</span>
-      <span class="title">${esc(next.title)}</span>
-      <span class="in">${fmtDur(next.start - now)}後</span>`;
-  } else {
-    $('nextBody').innerHTML = `<span class="none">この先の予定はありません</span>`;
-  }
-
-  renderTimeline(now, today, tomorrow, timed);
-  renderStatus(now);
+  const [main, ...rest] = current;
+  const t = typeOf(main);
+  const p = Math.min(1, Math.max(0, (now - main.start) / (main.end - main.start)));
+  card.innerHTML = `
+    <div>
+      <span class="tag"><i style="background:${t.light}"></i>${esc(t.label)} ・ いま</span>
+      <div class="now-title">${esc(main.title)}</div>
+      <div class="now-meta num">${hm(main.start)} – ${hm(main.end)}${main.location ? ' · ' + esc(main.location) : ''}</div>
+    </div>
+    <div>
+      <div class="big">${bigDur(main.end - now)}<div class="cap2">残り</div></div>
+      <div class="bar"><i style="width:${(p * 100).toFixed(1)}%;background:linear-gradient(90deg, ${t.light}, ${t.hex})"></i></div>
+      ${rest.length ? `<div class="also">同時進行：${rest.map((e) => `${esc(e.title)}（残り ${fmtDur(e.end - now)}）`).join('、')}</div>` : ''}
+    </div>`;
 }
 
-function renderTimeline(now, today, tomorrow, timed) {
-  const todays = timed.filter((e) => e.start < tomorrow && e.end > today);
-  const hourOf = (d) => d < today ? 0 : d >= tomorrow ? 24 : d.getHours() + d.getMinutes() / 60;
-
-  let sH = CONFIG.TIMELINE_START, eH = CONFIG.TIMELINE_END;
-  todays.forEach((e) => { sH = Math.min(sH, Math.floor(hourOf(e.start))); eH = Math.max(eH, Math.ceil(hourOf(e.end))); });
-  sH = Math.min(sH, Math.floor(hourOf(now)));
-  const span = Math.max(1, eH - sH);
-  const pct = (h) => ((h - sH) / span) * 100;
-
-  // 重なる予定を段に分ける（最大3段）
-  const laneEnds = [];
-  const placed = todays.map((e) => {
-    const s = hourOf(e.start), en = Math.max(hourOf(e.end), s + 0.15);
-    let lane = laneEnds.findIndex((end) => end <= s);
-    if (lane === -1) { lane = Math.min(laneEnds.length, 2); }
-    laneEnds[lane] = Math.max(laneEnds[lane] || 0, en);
-    return { e, s, en, lane };
-  });
-  const lanes = Math.max(1, laneEnds.length);
-  const LANE_H = 14;
-  $('tlTrack').style.height = `${lanes * LANE_H}px`;
-
-  let html = '';
-  for (let h = Math.ceil(sH); h <= eH; h += 1) {
-    html += `<i class="tl-grid" style="left:${pct(h)}%"></i>`;
-  }
-  html += placed.map(({ e, s, en, lane }) => {
+function renderDay(now, today, tomorrow, timed, current) {
+  // 終日予定
+  const allDay = events.filter((e) => e.allDay && e.start < tomorrow && e.end > today);
+  $('allday').innerHTML = allDay.slice(0, 2).map((e) => {
     const t = typeOf(e);
-    return `<i class="tl-ev ${e.end <= now ? 'past' : ''}" style="left:${pct(s)}%;width:${pct(en) - pct(s)}%;top:${lane * LANE_H}px;background:${t.hex}"></i>`;
-  }).join('');
-  html += `<i class="tl-now" style="left:${pct(hourOf(now))}%"></i>`;
-  $('tlTrack').innerHTML = html;
+    return `<div class="ad" style="background:${t.light}"><span class="t">${esc(e.title)}</span><span class="k">終日</span></div>`;
+  }).join('') + (allDay.length > 2 ? `<div class="muted" style="padding-left:8px">ほか ${allDay.length - 2} 件の終日予定</div>` : '');
 
-  let hours = '';
-  const step = span > 12 ? 3 : span > 6 ? 2 : 1;
-  for (let h = Math.ceil(sH / step) * step; h <= eH; h += step) {
-    hours += `<span style="left:${pct(h)}%">${h}</span>`;
+  // 時間軸
+  const S = CONFIG.DAY_START, E = CONFIG.DAY_END, span = E - S;
+  const dayAt = (h) => { const d = new Date(today); d.setHours(0, 0, 0, 0); return new Date(d.getTime() + h * 3600000); };
+  const rangeStart = dayAt(S), rangeEnd = dayAt(E);
+  const pct = (d) => ((d - rangeStart) / (rangeEnd - rangeStart)) * 100;
+
+  let html = '<div id="tlTrack"></div>';
+  const nowH = now.getHours() + now.getMinutes() / 60;
+  for (let h = S; h <= E; h++) {
+    const hideLabel = Math.abs(h - nowH) < 0.35 && now >= rangeStart && now <= rangeEnd;
+    html += `<div class="hl" style="top:${((h - S) / span) * 100}%"><span class="num"${hideLabel ? ' style="opacity:0"' : ''}>${h}:00</span></div>`;
   }
-  $('tlHours').innerHTML = hours;
+
+  // 範囲内の予定を、重なりごとに列に分ける
+  const vis = timed.filter((e) => e.end > rangeStart && e.start < rangeEnd);
+  const clusters = [];
+  vis.forEach((e) => {
+    const last = clusters[clusters.length - 1];
+    if (last && e.start < last.end) { last.items.push(e); last.end = new Date(Math.max(last.end, e.end)); }
+    else clusters.push({ items: [e], end: e.end });
+  });
+  clusters.forEach((c) => {
+    const cols = [];
+    c.items.forEach((e) => {
+      let k = cols.findIndex((endT) => endT <= e.start);
+      if (k === -1) { k = cols.length; cols.push(e.end); } else cols[k] = e.end;
+      e._col = k;
+    });
+    c.items.forEach((e) => { e._cols = cols.length; });
+  });
+
+  html += vis.map((e) => {
+    const t = typeOf(e);
+    const s = Math.max(0, pct(e.start)), en = Math.min(100, pct(e.end));
+    const isCur = current.includes(e), isPast = e.end <= now;
+    const minutes = (e.end - e.start) / 60000;
+    const w = 100 / e._cols;
+    const left = `calc(78px + (100% - 90px) * ${(e._col * w) / 100})`;
+    const width = `calc((100% - 90px) * ${w / 100} - ${e._cols > 1 ? 6 : 0}px)`;
+    return `
+      <div class="ev ${minutes < 45 ? 'short' : minutes <= 75 ? 'mid' : ''} ${isCur ? 'cur' : ''} ${isPast ? 'past' : ''}"
+        style="top:calc(${s}% + 2px);height:calc(${en - s}% - 4px);left:${left};width:${width};
+               background:linear-gradient(90deg, ${t.light}, ${alpha(t.light, 0.8)});--glow:${alpha(t.light, 0.7)}">
+        <div class="et">${esc(e.title)}</div>
+        <div class="em num">${hm(e.start)} – ${hm(e.end)}</div>
+      </div>`;
+  }).join('');
+
+  if (now >= rangeStart && now <= rangeEnd) {
+    html += `<div class="nl" style="top:${pct(now)}%"><span class="num">${hm(now)}</span></div>`;
+  }
+  $('tl').innerHTML = html;
 }
 
-function renderStatus(now) {
+function renderStatus() {
   const el = $('status');
-  if (isDemo()) { el.textContent = 'デモ表示（⚙︎ から設定）'; el.className = ''; return; }
+  if (isDemo()) { el.textContent = 'デモ表示 — 右下の設定から接続'; el.className = ''; return; }
   const last = lastFetch ? hm(lastFetch) : '--:--';
-  if (fetchError) { el.textContent = `更新失敗：${fetchError}（${last} のデータ）`; el.className = 'err'; }
-  else { el.textContent = `更新 ${last}`; el.className = ''; }
+  if (fetchError) { el.textContent = `更新できませんでした：${fetchError}（${last} のデータを表示中）`; el.className = 'err'; }
+  else { el.textContent = `${last} に更新`; el.className = ''; }
 }
 
 /* ---------- 焼き付き対策・夜間減光 ---------- */
 function burnInCare() {
-  const now = new Date();
   const r = () => Math.round((Math.random() * 2 - 1) * CONFIG.SHIFT_PX);
-  const stage = $('stage');
-  stage.style.transform = `translate(${r()}px, ${r()}px)`;
-  const h = now.getHours();
+  $('stage').style.transform = `translate(${r()}px, ${r()}px)`;
+  const h = new Date().getHours();
   const { from, to, brightness } = CONFIG.NIGHT;
   const night = from <= to ? (h >= from && h < to) : (h >= from || h < to);
-  stage.style.filter = night ? `brightness(${brightness})` : 'none';
+  const f = night ? `brightness(${brightness})` : 'none';
+  $('stage').style.filter = f;
+  $('wall').style.filter = f;
 }
 
 /* ---------- 画面を点けたままにする（対応環境のみ。確実なのは自動ロック「なし」） ---------- */
@@ -452,6 +587,7 @@ function openSettings() {
 function closeSettings() { $('settings').classList.remove('open'); }
 $('gear').addEventListener('click', (ev) => { ev.stopPropagation(); openSettings(); });
 $('sClose').addEventListener('click', closeSettings);
+$('settings').addEventListener('click', (ev) => { if (ev.target.id === 'settings') closeSettings(); });
 $('sSave').addEventListener('click', () => {
   saveSettings({ api: $('sApi').value.trim(), token: $('sToken').value.trim() });
   closeSettings(); refresh();
@@ -461,14 +597,17 @@ $('sDemo').addEventListener('click', () => { saveSettings({}); closeSettings(); 
 /* ---------- 起動 ---------- */
 document.addEventListener('click', keepAwake);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') { keepAwake(); refresh(); }
+  if (document.visibilityState === 'visible') { keepAwake(); refresh(); refreshWeather(); }
 });
 
+renderWeather();
 refresh();
+refreshWeather();
 burnInCare();
 setInterval(render, 5000);
 setInterval(burnInCare, 60000);
 setInterval(refresh, CONFIG.REFRESH_MIN * 60000);
+setInterval(refreshWeather, CONFIG.WEATHER.refreshMin * 60000);
 </script>
 </body>
 </html>
