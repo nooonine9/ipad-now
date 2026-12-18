@@ -19,7 +19,7 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
-    height: 100%; background: #05050f; color: #fff;
+    height: 100%; min-height: 100lvh; background: var(--base, #05050f); color: #fff; transition: background 4s ease;
     font-family: var(--font); -webkit-font-smoothing: antialiased; overflow: hidden;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
@@ -27,7 +27,11 @@
   .num { font-family: var(--display); font-variant-numeric: tabular-nums; }
 
   /* ---------- 背景（ぼかした色の玉がゆっくり動く） ---------- */
-  #wall { position: fixed; inset: 0; overflow: hidden; transition: filter 3s ease; }
+  #wall {
+    position: fixed; left: 0; right: 0;
+    top: calc(-1 * env(safe-area-inset-top)); bottom: calc(-1 * env(safe-area-inset-bottom));
+    min-height: 100lvh; overflow: hidden; transition: filter 3s ease;
+  }
   #wall i { position: absolute; border-radius: 50%; filter: blur(80px); transition: background 4s ease; }
   #wall .b1 { width: 62vw; height: 62vw; left: -18vw; top: -30vw; background: var(--cur); animation: d1 80s ease-in-out infinite alternate; }
   #wall .b2 { width: 58vw; height: 58vw; right: -14vw; top: -18vw; background: var(--next); animation: d2 95s ease-in-out infinite alternate; }
@@ -91,7 +95,7 @@
   #infoCard { grid-area: info; padding: 20px 28px; }
   .ih { font-size: 13px; font-weight: 700; color: rgba(255,255,255,.7); letter-spacing: 1px; margin-bottom: 10px; }
   .wrow { display: flex; align-items: center; gap: 16px; }
-  .wicon { font-size: 46px; line-height: 1; width: 52px; text-align: center; }
+  .wicon { font-size: 68px; line-height: 1; width: 76px; text-align: center; }
   .wt { font-size: 56px; font-weight: 600; letter-spacing: -2px; line-height: 1; }
   .wl { font-size: 20px; font-weight: 700; }
   .wsub { font-size: 15px; color: rgba(255,255,255,.72); margin-top: 2px; }
@@ -426,6 +430,10 @@ function mixWhite(hex, t) {
   const [r, g, b] = rgbOf(hex).map((v) => Math.round(v + (255 - v) * t));
   return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
+function mixBlack(hex, t) {
+  const [r, g, b] = rgbOf(hex).map((v) => Math.round(v * (1 - t)));
+  return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
 function alpha(hex, a) { const [r, g, b] = rgbOf(hex); return `rgba(${r},${g},${b},${a})`; }
 function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -456,6 +464,7 @@ function render() {
   root.setProperty('--cur', curHex);
   root.setProperty('--next', nextHex);
   root.setProperty('--accent', current[0] ? typeOf(current[0]).light : '#ffffff');
+  root.setProperty('--base', mixBlack(nextHex, 0.72));   // 画面端（ホームバーの部分など）の地の色
 
   renderStatus();
 }
