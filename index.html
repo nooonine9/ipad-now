@@ -111,9 +111,10 @@
   #tlTrack { position: absolute; left: 70px; right: 4px; top: -8px; bottom: -8px; border-radius: 24px; background: rgba(255,255,255,.07); }
   .hl { position: absolute; left: 66px; right: 0; border-top: 1px solid rgba(255,255,255,.12); }
   .hl span { position: absolute; left: -60px; top: -9px; width: 46px; text-align: right; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.55); }
-  .ev { position: absolute; border-radius: 999px; padding: 6px 22px; overflow: hidden; color: #101018; display: flex; flex-direction: column; justify-content: flex-start; }
+  .ev { position: absolute; border-radius: var(--ev-radius, 32px); padding: 6px 22px; overflow: hidden; color: #101018; display: flex; flex-direction: column; justify-content: flex-start; }
   .ev .et { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ev .em { font-size: 13px; color: rgba(0,0,0,.6); margin-top: 1px; white-space: nowrap; }
+  .ev.tall .et { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
   .ev.mid { justify-content: center; padding-top: 2px; padding-bottom: 2px; }
   .ev.mid .et { font-size: 15px; line-height: 1.2; } .ev.mid .em { font-size: 12px; margin-top: 0; }
   .ev.short { flex-direction: row; align-items: center; gap: 10px; padding-top: 0; padding-bottom: 0; }
@@ -220,9 +221,9 @@ const CONFIG = {
   // 色ID → 種類名と表示色。label を自分の「種類」に書き換える
   // hex は Google カレンダーの画面上の色
   TYPES: {
-    "1":  { label: "バイト",   hex: "#7986CB" },
-    "2":  { label: "研究室",       hex: "#33B679" },
-    "3":  { label: "遊び",       hex: "#8E24AA" },
+    "1":  { label: "ラベンダー",   hex: "#7986CB" },
+    "2":  { label: "セージ",       hex: "#33B679" },
+    "3":  { label: "ブドウ",       hex: "#8E24AA" },
     "4":  { label: "フラミンゴ",   hex: "#E67C73" },
     "5":  { label: "バナナ",       hex: "#F6BF26" },
     "6":  { label: "ミカン",       hex: "#F4511E" },
@@ -239,7 +240,9 @@ const CONFIG = {
   WEATHER: { name: "つくば", lat: 36.0835, lon: 140.0764, refreshMin: 30 },
   NIGHT: { from: 0, to: 6, brightness: 0.45 },  // 夜間に暗くする時間帯と明るさ
   SHIFT_PX: 6,             // 焼き付き対策：1分ごとに画面全体をずらす最大幅（px）
+  EVENT_RADIUS: 32,        // 右の予定ブロックの角の丸みの最大値（px）。短い予定は自動でカプセル形になる
 };
+document.documentElement.style.setProperty('--ev-radius', CONFIG.EVENT_RADIUS + 'px');
 
 /* =========================================================
    状態
@@ -533,7 +536,7 @@ function renderDay(now, today, tomorrow, timed, current) {
     const left = `calc(78px + (100% - 90px) * ${(e._col * w) / 100})`;
     const width = `calc((100% - 90px) * ${w / 100} - ${e._cols > 1 ? 6 : 0}px)`;
     return `
-      <div class="ev ${minutes < 45 ? 'short' : minutes <= 75 ? 'mid' : ''} ${isCur ? 'cur' : ''} ${isPast ? 'past' : ''}"
+      <div class="ev ${minutes < 45 ? 'short' : minutes <= 75 ? 'mid' : 'tall'} ${isCur ? 'cur' : ''} ${isPast ? 'past' : ''}"
         style="top:calc(${s}% + 2px);height:calc(${en - s}% - 4px);left:${left};width:${width};
                background:linear-gradient(90deg, ${t.light}, ${alpha(t.light, 0.8)});--glow:${alpha(t.light, 0.7)}">
         <div class="et">${esc(e.title)}</div>
